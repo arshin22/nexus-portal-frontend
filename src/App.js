@@ -187,39 +187,47 @@ function App() {
 
   const getOverdueStatus = (p) => new Date(p.dueDate) < new Date().setHours(0,0,0,0) && p.progress < 100;
 
-// This ensures that even if the backend fails, the app doesn't crash
-const filteredProjects = (Array.isArray(projects) ? projects : []).filter(p => {
-  const title = p.title || "";
-  const client = p.clientName || "";
-  const matchesSearch = title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                        client.toLowerCase().includes(searchTerm.toLowerCase());
+  // 1. Safe Filtered Projects (Prevents .filter error)
+  const safeProjects = Array.isArray(projects) ? projects : [];
   
-  const isOverdue = getOverdueStatus(p);
-  if (activeTab === 'Active') return matchesSearch && p.progress < 100 && !isOverdue;
-  if (activeTab === 'Completed') return matchesSearch && p.progress >= 100;
-  if (activeTab === 'Overdue') return matchesSearch && isOverdue;
-  return matchesSearch;
-});
+  const filteredProjects = safeProjects.filter(p => {
+    const title = (p.title || "").toLowerCase();
+    const client = (p.clientName || "").toLowerCase();
+    const search = (searchTerm || "").toLowerCase();
+    
+    const matchesSearch = title.includes(search) || client.includes(search);
+    const isOverdue = getOverdueStatus(p);
 
+    if (activeTab === 'Active') return matchesSearch && p.progress < 100 && !isOverdue;
+    if (activeTab === 'Completed') return matchesSearch && p.progress >= 100;
+    if (activeTab === 'Overdue') return matchesSearch && isOverdue;
+    return matchesSearch;
+  });
 
-  // Wrap your percentages logic like this:
-const total = projects.length || 1;
-let pPercent = 0, dPercent = 0, rPercent = 0, cPercent = 0;
-
-if (Array.isArray(projects) && projects.length > 0) {
-  const counts = projects.reduce((acc, p) => {
+  // 2. Safe Percentages & Pie Chart logic
+  const totalForMath = safeProjects.length || 1;
+  const counts = safeProjects.reduce((acc, p) => {
     const status = p.status || 'Planning';
     acc[status] = (acc[status] || 0) + 1;
     return acc;
   }, {});
 
-  pPercent = (counts['Planning'] || 0) / total * 100;
-  dPercent = (counts['Development'] || 0) / total * 100;
-  rPercent = (counts['Review'] || 0) / total * 100;
-  cPercent = (counts['Completed'] || 0) / total * 100;
-}
+  const pPercent = (counts['Planning'] || 0) / totalForMath * 100;
+  const dPercent = (counts['Development'] || 0) / totalForMath * 100;
+  const rPercent = (counts['Review'] || 0) / totalForMath * 100;
+  const cPercent = (counts['Completed'] || 0) / totalForMath * 100;
+
   const pieGradient = `conic-gradient(#cbd5e1 0% ${pPercent}%, #bfdbfe ${pPercent}% ${pPercent + dPercent}%, #fde68a ${pPercent + dPercent}% ${pPercent + dPercent + rPercent}%, #bbf7d0 ${pPercent + dPercent + rPercent}% 100%)`;
 
+  // 3. Update the Stats Bar data source to use safeProjects
+  const statsData = [
+    ['Total', safeProjects.length],
+    ['Active', safeProjects.filter(p => p.progress < 100).length],
+    ['Completed', safeProjects.filter(p => p.progress >= 100).length],
+    ['Overdue', safeProjects.filter(p => getOverdueStatus(p)).length]
+  ];
+
+  // --- REPLACE YOUR VIEW LOGIC BELOW THIS ---
 
   // VIEW LOGIC (Same as yours, just returning the main dashboard update below)
   if (view === 'selection' || view === 'admin-login' || view === 'student-track') {
@@ -290,7 +298,7 @@ if (Array.isArray(projects) && projects.length > 0) {
       <main className="container dashboard-layout">
         <div className="main-dashboard">
           <div className="stats-bar">
-            {[['Total', projects.length], ['Active', projects.filter(p => p.progress < 100).length], ['Completed', projects.filter(p => p.progress >= 100).length], ['Overdue', projects.filter(p => getOverdueStatus(p)).length]].map(([label, val]) => (
+            {statsData.map(([label, val]) => (
               <div key={label} className="stat-card">
                 <span className="stat-label">{label}</span>
                 <span className={`stat-value ${label === 'Overdue' && val > 0 ? 'text-danger' : ''}`}>{val}</span>
