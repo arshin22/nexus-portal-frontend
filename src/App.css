@@ -816,3 +816,57 @@ body { background-color: var(--bg); color: var(--text); margin: 0; font-family: 
 .export-btn:hover {
   background: #059669;
 }
+
+/* --- Icon Buttons Styling --- */
+.header-actions {
+  display: flex;
+  gap: 8.4px;
+  align-items: center;
+  margin-left: auto; /* Pushes the buttons to the far right */
+}
+
+.edit-icon-btn, .nudge-icon-btn, .delete-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  padding: 4.8px 8.4px;
+  cursor: pointer;
+  font-size: 14.4px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Hover Effects */
+.edit-icon-btn:hover {
+  background-color: #bfdbfe; /* Light Blue */
+  transform: translateY(-2px);
+}
+
+.nudge-icon-btn:hover {
+  background-color: #fde68a; /* Light Yellow */
+  transform: translateY(-2px);
+}
+
+.delete-btn:hover {
+  background-color: #fecaca; /* Light Red */
+  transform: translateY(-2px);
+}
+
+/* Dark Mode Adjustments */
+.dark-mode .edit-icon-btn, 
+.dark-mode .nudge-icon-btn, 
+.dark-mode .delete-btn {
+  background: rgba(0, 0, 0, 0.3);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Ensure the Card Header handles the layout */
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 14.4px;
+}
