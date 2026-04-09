@@ -16,6 +16,9 @@ function App() {
   const [isCompact, setIsCompact] = useState(false); 
   const [editingId, setEditingId] = useState(null);
   const [editFormData, setEditFormData] = useState({});
+  const [currentStudent, setCurrentStudent] = useState(null);
+  const [clientMsg, setClientMsg] = useState(''); // State for Messaging
+  const [messages, setMessages] = useState([]);
 
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem('theme');
@@ -53,8 +56,9 @@ function App() {
     setView('selection');
     setPassword('');
     setSearchTerm('');
+    setCurrentStudent(null);
   };
-
+  
   const handleAdminLogin = (e) => {
     e.preventDefault();
     if (password === "admin123") {
@@ -63,6 +67,46 @@ function App() {
       addLog("Admin Portal accessed");
     } else alert("Wrong Password!");
   };
+
+  const handleStudentTrack = (e) => {
+    e.preventDefault();
+    const found = safeProjects.find(p => 
+      p.clientName.toLowerCase() === studentSearch.toLowerCase() || 
+      p.title.toLowerCase() === studentSearch.toLowerCase()
+    );
+
+    if (found) {
+      setCurrentStudent(found.clientName);
+      setView('client-dashboard');
+      addLog(`Client Access: ${found.clientName}`);
+    } else {
+      setStudentResult("not_found");
+    }
+  };
+
+  // Helper for Days Remaining Countdown
+  const getDaysRemaining = (dueDate) => {
+    const diff = new Date(dueDate) - new Date().setHours(0,0,0,0);
+    return Math.ceil(diff / (1000 * 60 * 60 * 24));
+  };
+
+  // Handler for Client Asking Questions
+  const sendClientMessage = (e) => {
+  e.preventDefault();
+  if (!clientMsg.trim()) return;
+  
+  const newMsg = {
+    sender: currentStudent,
+    text: clientMsg,
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    id: Date.now()
+  };
+
+  setMessages(prev => [newMsg, ...prev]);
+  addLog(`💬 New message from ${currentStudent}`);
+  alert("Message sent to Admin!");
+  setClientMsg('');
+};
 
   const exportToExcel = () => {
     const fileType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8';
@@ -99,27 +143,48 @@ function App() {
 
   const handleUpdate = async (id) => {
     const response = await fetch(`${API_BASE_URL}/api/projects/${id}`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      method: 'PATCH', 
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(editFormData)
     });
     if (response.ok) {
-      playSound('success'); addLog(`Updated: ${editFormData.title}`);
-      setEditingId(null); fetchProjects();
+      playSound('success'); 
+      addLog(`Updated: ${editFormData.title}`);
+      setEditingId(null); 
+      fetchProjects();
     }
   };
-
+  
   const updateProgress = async (id, newProgress) => {
+    const project = projects.find(p => p._id === id);
+    const updateData = { progress: newProgress };
+
+    if (parseInt(newProgress) === 100) {
+      updateData.status = 'Completed';
+      const subject = encodeURIComponent(`Project Completed: ${project.title}`);
+      const body = encodeURIComponent(`Hi ${project.clientName},\n\nGreat news! Your project "${project.title}" has reached 100% completion. You can view the final details on your NexusPortal dashboard.\n\nBest regards,\nAdmin`);
+      window.location.href = `mailto:?subject=${subject}&body=${body}`;
+      addLog(`Auto-nudge sent for ${project.title}`);
+    } 
+
     await fetch(`${API_BASE_URL}/api/projects/${id}`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ progress: newProgress })
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updateData)
     });
+
     fetchProjects(); 
   };
 
   const deleteProject = async (id) => {
-    if (window.confirm("Delete this project permanently?")) {
-      await fetch(`${API_BASE_URL}/api/projects/${id}`, { method: 'DELETE' });
-      playSound('delete'); addLog("Project deleted"); fetchProjects();
+    if (window.confirm("Are you sure you want to delete this project?")) {
+      const secondCheck = window.confirm("This action is permanent. Final confirmation: Delete?");
+      if (secondCheck) {
+        await fetch(`${API_BASE_URL}/api/projects/${id}`, { method: 'DELETE' });
+        playSound('delete'); 
+        addLog("Project permanently deleted");
+        fetchProjects();
+      }
     }
   };
 
@@ -165,6 +230,103 @@ function App() {
     ['Overdue', safeProjects.filter(p => getOverdueStatus(p)).length]
   ];
 
+  if (view === 'client-dashboard') {
+    const studentProjects = safeProjects.filter(p => p.clientName.toLowerCase() === currentStudent.toLowerCase());
+    // Calculate total progress for a "Course Health" stat
+    const avgProgress = studentProjects.length > 0 
+      ? Math.round(studentProjects.reduce((acc, p) => acc + p.progress, 0) / studentProjects.length) 
+      : 0;
+
+    return (
+      <div className={`App ${darkMode ? 'dark-mode' : ''}`}>
+        <header className="navbar glass">
+          <div className="nav-container">
+            <div className="logo-group"><h1>Nexus<span>Portal</span> <small style={{fontSize:'0.6em', opacity:0.6}}>(Client)</small></h1></div>
+            <div className="nav-actions">
+              <div className="user-profile-pill"></div>
+              <span style={{marginRight:'15px', fontWeight:'bold'}}>Hi, {currentStudent}</span>
+              <div className="avatar small" style={{backgroundColor: getAvatarColor(currentStudent)}}>{currentStudent[0]}</div>
+                <span>{currentStudent}</span>
+              <button className="theme-toggle-btn" onClick={() => setDarkMode(!darkMode)}>{darkMode ? '☀️' : '🌙'}</button>
+              <button className="logout-btn" onClick={handleLogout}>Exit Portal</button>
+            </div>
+          </div>
+        </header>
+        <main className="container dashboard-layout">
+          <div className="main-dashboard">
+            {/* NEW: Client Welcome Header */}
+            <div className="client-welcome-card glass animate-up">
+              <div className="welcome-text-group">
+                <h2>Welcome back, {currentStudent}! 👋</h2>
+                <p>You have {studentProjects.filter(p => p.progress < 100).length} active assignments.</p>
+              </div>
+              <div className="client-stats-circle">
+                <div className="stat-label">Overall Progress</div>
+                <div className="stat-value">{avgProgress}%</div>
+              </div>
+            </div>
+
+            {/* Messaging Section (Integrated cleaner) */}
+            <div className="client-interaction-bar glass">
+              <form onSubmit={sendClientMessage} className="compact-msg-form">
+                <input 
+                   type="text" 
+                   placeholder="Have a question about your project? Ask here..." 
+                   value={clientMsg}
+                   onChange={(e) => setClientMsg(e.target.value)}
+                />
+                <button type="submit" className="ask-btn">Send Message</button>
+              </form>
+            </div>
+
+            <section className="project-grid">
+              {studentProjects.map(project => {
+                const days = getDaysRemaining(project.dueDate);
+                return (
+                  <div key={project._id} className="card client-card animate-up">
+                    <div className="card-header">
+                      <div className="title-group">
+                        <div className={`status-dot ${project.status.toLowerCase()}`}></div>
+                        <h3>{project.title}</h3>
+                      </div>
+                      {project.progress < 100 && (
+                        <div className={`countdown-tag ${days < 3 ? 'urgent' : ''}`}>
+                          {days > 0 ? `${days}d left` : days === 0 ? "Due Today" : "Overdue"}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="card-body">
+                      <div className="progress-section">
+                        <div className="progress-header">
+                          <span>Status: <strong>{project.status}</strong></span>
+                          <span>{project.progress}%</span>
+                        </div>
+                        <div className="client-progress-track">
+                          <div className="fill" style={{width: `${project.progress}%`}}></div>
+                        </div>
+                      </div>
+
+                      <div className="resource-footer">
+                        {project.link ? (
+                          <a href={project.link} target="_blank" rel="noreferrer" className="resource-btn">
+                            📂 Access Project Files
+                          </a>
+                        ) : (
+                          <span className="no-resource">No resources attached yet.</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   if (view === 'selection' || view === 'admin-login' || view === 'student-track') {
     return (
       <div className={`auth-container ${darkMode ? 'dark-mode' : ''}`}>
@@ -188,18 +350,10 @@ function App() {
           )}
 
           {view === 'student-track' && (
-            <form onSubmit={(e) => { e.preventDefault(); setStudentResult(safeProjects.find(p => p.clientName.toLowerCase() === studentSearch.toLowerCase() || p.title.toLowerCase() === studentSearch.toLowerCase()) || "not_found"); }} className="auth-form">
+            <form onSubmit={handleStudentTrack} className="auth-form">
               <input type="text" placeholder="Search Title/Name" onChange={(e) => setStudentSearch(e.target.value)} autoFocus required />
               <button type="submit" className="action-btn">Search</button>
-              {studentResult && studentResult !== "not_found" && (
-                <div className="student-result-card animate-up">
-                  <div className="avatar" style={{backgroundColor: getAvatarColor(studentResult.clientName)}}>{(studentResult.clientName || "U")[0]}</div>
-                  <h3>{studentResult.title}</h3>
-                  <div className={`status-badge ${studentResult.status?.toLowerCase()}`}>{studentResult.status}</div>
-                  <div className="student-progress-bar"><div className="fill" style={{width: `${studentResult.progress}%`}}></div></div>
-                  <span>{studentResult.progress}% Completed</span>
-                </div>
-              )}
+              {studentResult === "not_found" && <p style={{color:'red', marginTop:'10px'}}>No projects found.</p>}
             </form>
           )}
         </div>
@@ -268,6 +422,12 @@ function App() {
                         <option>Planning</option><option>Development</option><option>Review</option><option>Completed</option>
                       </select>
                       <input type="date" value={editFormData.dueDate?.split('T')[0]} onChange={(e) => setEditFormData({...editFormData, dueDate: e.target.value})} />
+                      <input 
+                        type="url" 
+                        placeholder="Resource Link (https://...)" 
+                        value={editFormData.link || ''} 
+                        onChange={(e) => setEditFormData({...editFormData, link: e.target.value})} 
+                      />
                       <div className="edit-actions">
                         <button className="save-btn" onClick={() => handleUpdate(project._id)}>Save</button>
                         <button className="cancel-btn" onClick={() => setEditingId(null)}>Cancel</button>
@@ -281,7 +441,6 @@ function App() {
                           <h3>{project.title}</h3>
                           <div className={`status-badge ${project.status?.toLowerCase()}`}>{project.status}</div>
                         </div>
-                        {/* FEATURE: EDIT AND MAIL BUTTONS ADDED BACK HERE */}
                         <div className="header-actions">
                           <button className="edit-icon-btn" onClick={() => {setEditingId(project._id); setEditFormData(project);}}>✏️</button>
                           <button className="nudge-icon-btn" onClick={() => window.location.href=`mailto:?subject=Project Update: ${project.title}`} title="Nudge Client">📧</button>
@@ -307,17 +466,74 @@ function App() {
         </div>
 
         <aside className="activity-log">
-          <div className="pie-section">
-            <h3>Status Overview</h3>
-            <div className="pie-chart" style={{ background: pieGradient }}></div>
+  {/* SECTION 1: Activity Log */}
+  <div className="log-section" style={{ flex: '1', minHeight: '200px' }}>
+    <div className="log-header">
+      <h3>Activity Log</h3>
+      {logs.length > 0 && (
+        <button className="clear-log-btn" onClick={() => setLogs([])}>Clear</button>
+      )}
+    </div>
+    <div className="log-container scrollable-logs">
+      {logs.length > 0 ? (
+        logs.map((log, i) => (
+          <div key={i} className="log-entry animate-up">
+            <small>{log.time}</small>
+            <p>{log.msg}</p>
           </div>
-          <div className="log-container scrollable-logs">
-            {logs.map((log, i) => (
-              <div key={i} className="log-entry"><small>{log.time}</small><p>{log.msg}</p></div>
-            ))}
+        ))
+      ) : (
+        <p className="no-logs">No recent activity</p>
+      )}
+    </div>
+  </div>
+
+  {/* SECTION 2: NEW Student Messages & Reply Feature */}
+  <div className="message-section" style={{ flex: '1', minHeight: '250px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '15px' }}>
+    <h3>Client Queries</h3>
+    <div className="log-container scrollable-logs" style={{ maxHeight: '250px' }}>
+      {messages.length > 0 ? (
+        messages.map((m) => (
+          <div key={m.id} className="msg-card glass glass animate-up" style={{padding: '12px', marginBottom: '10px', borderRadius: '8px'}}>
+            <div style={{display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', opacity: 0.8, marginBottom: '5px' }}>
+              <strong>{m.sender}</strong>
+              <span>{m.time}</span>
+            </div>
+            <p style={{ fontSize: '0.85rem', marginBottom: '10px', lineHeight: '1.4' }}>{m.text}</p>
+            <button 
+              className="action-btn small" 
+              onClick={() => window.location.href=`mailto:?subject=NexusPortal: Answer to your question&body=Hi ${m.sender}, regarding your message: "${m.text}"...`}
+              style={{ width: '100%', fontSize: '0.7rem', padding: '6px' }}
+            >
+              ✉️ Reply to {m.sender}
+            </button>
           </div>
-          <footer className="sidebar-footer"><p>© {new Date().getFullYear()} NexusPortal</p></footer>
-        </aside>
+        ))
+      ) : (
+        <p className="no-logs">No messages yet</p>
+      )}
+    </div>
+  </div>
+
+  {/* SECTION 3: Status Overview */}
+  <div className="pie-section" style={{ marginTop: 'auto', paddingTop: '15px' }}>
+    <h3>Status Overview</h3>
+    <div className="pie-card-compact">
+      <div className="pie-chart" style={{ background: pieGradient }}></div>
+      <div className="pie-legend">
+                <div className="legend-item"><span className="dot planning"></span> Plan</div>
+                <div className="legend-item"><span className="dot dev"></span> Dev</div>
+                <div className="legend-item"><span className="dot review"></span> Review</div>
+                <div className="legend-item"><span className="dot done"></span> Done</div>
+</div>
+    </div>
+  </div>
+
+  <footer className="sidebar-footer" style={{ marginTop: '10px' }}>
+    <p>© {new Date().getFullYear()} NexusPortal</p>
+    <div className="version-tag">v1.0.5</div>
+  </footer>
+</aside>
       </main>
     </div>
   );

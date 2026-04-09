@@ -870,3 +870,239 @@ body { background-color: var(--bg); color: var(--text); margin: 0; font-family: 
   width: 100%;
   margin-bottom: 14.4px;
 }
+
+.activity-log {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.log-section {
+  order: -1; /* Forces Activity Log to the top */
+  max-height: 350px;
+  display: flex;
+  flex-direction: column;
+}
+
+.scrollable-logs {
+  overflow-y: auto;
+  flex-grow: 1;
+  padding-right: 8px;
+}
+
+/* Custom Scrollbar for Logs */
+.scrollable-logs::-webkit-scrollbar {
+  width: 4px;
+}
+
+.scrollable-logs::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+}
+
+.pie-section {
+  margin-top: auto; /* Keeps the pie chart from jumping around */
+  padding-top: 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* LIGHT MODE (Default) */
+:root {
+  --bg-primary: #f4f7ff;
+  --card-bg: #ffffff;
+  --text-main: #1f2937;
+  --input-bg: #ffffff;
+  --btn-text: #4f46e5;
+}
+
+/* DARK MODE STYLES */
+.dark-mode {
+  --bg-primary: #0f172a;
+  --card-bg: #1e293b;
+  --text-main: #f8fafc;
+  --input-bg: #334155;
+  --btn-text: #ffffff;
+}
+
+/* APPLY TO AUTH CARD */
+.auth-container.dark-mode {
+  background-color: var(--bg-primary);
+}
+
+.dark-mode .auth-card {
+  background: var(--card-bg);
+  color: var(--text-main);
+}
+
+/* FIX FOR INVISIBLE BUTTONS */
+.dark-mode .main-btn {
+  background-color: var(--input-bg);
+  color: var(--text-main);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.dark-mode .auth-form input {
+  background-color: var(--input-bg);
+  color: var(--text-main);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dark-mode .card {
+  background: var(--card-bg);
+  color: var(--text-main);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+}
+
+.dark-mode h3, .dark-mode p {
+  color: var(--text-main);
+}
+
+/* Client Dashboard Specific Design */
+.client-welcome-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 30px;
+  border-radius: 20px;
+  margin-bottom: 25px;
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(16, 185, 129, 0.1));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.client-stats-circle {
+  text-align: center;
+  background: var(--card-bg);
+  padding: 15px;
+  border-radius: 50%;
+  width: 100px;
+  height: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+
+.client-stats-circle .stat-value {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #4f46e5;
+}
+
+.client-stats-circle .stat-label {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.client-card {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.client-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 10px;
+}
+
+.status-dot.planning { background: #94a3b8; }
+.status-dot.development { background: #3b82f6; }
+.status-dot.completed { background: #10b981; }
+
+.countdown-tag.urgent {
+  background: #fee2e2;
+  color: #ef4444;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.7; }
+  100% { opacity: 1; }
+}
+
+/* Fix for the Navbar Actions */
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.user-profile-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(79, 70, 229, 0.1);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.avatar.small {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: white;
+  font-size: 0.8rem;
+}
+
+/* Styling the Messaging Bar */
+.client-interaction-bar {
+  margin: 20px 0;
+  padding: 15px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.compact-msg-form {
+  display: flex;
+  gap: 10px;
+}
+
+.compact-msg-form input {
+  flex: 1;
+  padding: 10px 15px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  outline: none;
+}
+
+.ask-btn {
+  background: #4f46e5;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.ask-btn:hover {
+  background: #4338ca;
+  transform: translateY(-2px);
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dark-mode .glass {
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
